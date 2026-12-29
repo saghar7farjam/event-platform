@@ -1,0 +1,13 @@
+{
+  "brand": "بشینیم",
+  "language": {
+    "persian": "فارسی",
+    "english": "English"
+  },
+  "actions": {
+    "login": "ورود",
+    "signup": "ثبت‌نام",
+    "logout": "خروج",
+    "continue": "ادامه"
+  }
+}

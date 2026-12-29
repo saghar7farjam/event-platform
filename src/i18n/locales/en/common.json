@@ -1,0 +1,13 @@
+{
+  "brand": "Beshinim",
+  "language": {
+    "persian": "فارسی",
+    "english": "English"
+  },
+  "actions": {
+    "login": "Log in",
+    "signup": "Sign up",
+    "logout": "Log out",
+    "continue": "Continue"
+  }
+}
