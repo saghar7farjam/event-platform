@@ -1,18 +1,19 @@
 import type { I18nConfig } from "next-i18next/proxy";
 
-export const supportedLanguages = ["fa", "en"] as const;
+import {
+  supportedLanguages,
+  defaultLanguage,
+  languageCookieName,
+} from "./languages";
 
-export type Language = (typeof supportedLanguages)[number];
+export {
+  supportedLanguages,
+  defaultLanguage,
+  languageCookieName,
+  isSupportedLanguage,
+} from "./languages";
 
-export const defaultLanguage: Language = "fa";
-
-export const languageCookieName = "beshinim-lng";
-
-export function isSupportedLanguage(
-  language: string | undefined,
-): language is Language {
-  return supportedLanguages.some((lng) => lng === language);
-}
+export type { Language } from "./languages";
 
 const i18nConfig: I18nConfig = {
   supportedLngs: [...supportedLanguages],
@@ -21,7 +22,7 @@ const i18nConfig: I18nConfig = {
 
   defaultNS: "common",
 
-  ns: ["common", "landing" , "auth"],
+  ns: ["common", "landing", "auth"],
 
   localeInPath: true,
 

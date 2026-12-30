@@ -10,11 +10,17 @@ import "@fontsource-variable/vazirmatn";
 
 import { AuthDialogProvider } from "@/features/auth";
 
+import { ToastProvider } from "@/components/ui/toast";
+
 import { QueryProvider } from "@/providers/query-provider";
 
 import { getT, getResources, generateI18nStaticParams } from "@/i18n/server";
 
-import { defaultLanguage, isSupportedLanguage } from "@/i18n/config";
+import {
+  defaultLanguage,
+  getLanguageDirection,
+  isSupportedLanguage,
+} from "@/i18n/languages";
 
 import "../globals.css";
 
@@ -56,7 +62,7 @@ export default async function RootLayout({
   ]);
 
   return (
-    <html lang={lng} dir={lng === "fa" ? "rtl" : "ltr"}>
+    <html lang={lng} dir={getLanguageDirection(lng)}>
       <body
         style={{
           fontFamily: '"Manrope Variable", "Vazirmatn Variable", sans-serif',
@@ -64,7 +70,9 @@ export default async function RootLayout({
       >
         <I18nProvider language={lng} resources={resources}>
           <QueryProvider>
-            <AuthDialogProvider>{children}</AuthDialogProvider>
+            <ToastProvider>
+              <AuthDialogProvider>{children}</AuthDialogProvider>
+            </ToastProvider>
           </QueryProvider>
         </I18nProvider>
       </body>

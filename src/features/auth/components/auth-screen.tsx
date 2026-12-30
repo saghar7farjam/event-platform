@@ -1,12 +1,8 @@
-import { ViewTransition } from "react";
-
-import Image from "next/image";
-
 import Link from "next/link";
 
-import { ArrowLeft, Ticket } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { TicketLayout } from "@/components/ticket-layout";
 
 import { FieldDescription } from "@/components/ui/field";
 
@@ -20,9 +16,7 @@ import { AuthForm } from "../index";
 
 import { AuthLanguageLink } from "./auth-language-link";
 
-import styles from "./auth-ticket.module.css";
-
-import "./auth-flip.css";
+import styles from "@/components/ticket.module.css";
 
 type AuthScreenProps = {
   mode: AuthMode;
@@ -32,75 +26,37 @@ type AuthScreenProps = {
 export async function AuthScreen({ mode, lng }: AuthScreenProps) {
   const { t } = await getT("auth", { lng });
 
-  const login = mode === "login";
+  const isLogin = mode === "login";
 
-  const otherMode = login ? "signup" : "login";
+  const otherMode: AuthMode = isLogin ? "signup" : "login";
 
   return (
-    <main className={styles.page} data-mode={mode}>
-      <AuthPageDraftProvider key={`${lng}-${mode}`} lng={lng} mode={mode}>
-        <ViewTransition
-          name="auth-ticket"
-          default={{
-            "auth-language": "auto",
-            default: "none",
-          }}
-        >
-          <Card
-            data-auth-ticket=""
-            dir={lng === "fa" ? "rtl" : "ltr"}
-            className="w-full max-w-[924px] gap-0 overflow-visible rounded-2xl bg-transparent p-0 shadow-none ring-0 [--card:#fffcf5] [--primary:#25241f] [--primary-foreground:#fff] [--muted-foreground:#60665e] max-[720px]:max-w-[422px]"
-          >
-            <CardContent className={`${styles.ticket} p-0`}>
-              <section className={styles.panel}>
-                <nav className={styles.nav}>
-                  <Link href={`/${lng}`}>
-                    <ArrowLeft size={17} aria-hidden />
+    <AuthPageDraftProvider key={`${lng}-${mode}`} lng={lng} mode={mode}>
+      <TicketLayout
+        lng={lng}
+        image={`/images/auth/${mode}.jpg`}
+        variant={isLogin ? "default" : "signup"}
+        unoptimizedImage={isLogin}
+        navigationStart={
+          <Link href={`/${lng}`}>
+            <ArrowLeft size={17} aria-hidden />
 
-                    {t("home")}
-                  </Link>
+            {t("home")}
+          </Link>
+        }
+        navigationEnd={<AuthLanguageLink lng={lng} mode={mode} />}
+      >
+        <h1 className="sr-only">{t(mode)}</h1>
 
-                  <AuthLanguageLink lng={lng} mode={mode} />
-                </nav>
+        <AuthForm mode={mode} />
 
-                <div className={styles.content}>
-                  <h1 className="sr-only">{t(login ? "login" : "signup")}</h1>
-
-                  <AuthForm mode={mode} />
-
-                  <FieldDescription
-                    className={`${styles.switchMode} text-center`}
-                  >
-                    {t(login ? "newHere" : "hasAccount")}{" "}
-                    <Link href={`/${lng}/${otherMode}`}>
-                      {t(login ? "signupLink" : "loginLink")}
-                    </Link>
-                  </FieldDescription>
-                </div>
-              </section>
-
-              <div className={styles.visual} aria-hidden="true">
-                <div className={styles.strip}>
-                  <Ticket size={26} strokeWidth={1.6} />
-
-                  <div className={styles.barcode} />
-                </div>
-
-                <div className={styles.photo}>
-                  <Image
-                    src={`/images/auth/${mode}.jpg`}
-                    alt=""
-                    fill
-                    unoptimized={login}
-                    sizes="(max-width: 720px) min(100vw, 422px), 750px"
-                    loading="eager"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </ViewTransition>
-      </AuthPageDraftProvider>
-    </main>
+        <FieldDescription className={`${styles.switchMode} text-center`}>
+          {t(isLogin ? "newHere" : "hasAccount")}{" "}
+          <Link href={`/${lng}/${otherMode}`}>
+            {t(isLogin ? "signupLink" : "loginLink")}
+          </Link>
+        </FieldDescription>
+      </TicketLayout>
+    </AuthPageDraftProvider>
   );
 }

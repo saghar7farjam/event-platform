@@ -4,6 +4,8 @@ import { useT } from "next-i18next/client";
 
 import { FieldDescription } from "@/components/ui/field";
 
+import { toast } from "@/components/ui/toast";
+
 import {
   signupSchema,
   type AuthMode,
@@ -16,6 +18,7 @@ import {
   IS_AUTH_DEMO,
   createSignupPayload,
   submitAuthDemo,
+  type AuthDemoEvent,
   type AuthDemoHandler,
 } from "../auth-demo";
 
@@ -29,25 +32,25 @@ import { ProfileForm } from "./profile-form";
 
 type AuthFormProps = {
   mode: AuthMode;
+
   onDemoSubmit?: AuthDemoHandler;
 };
 
 type SignupState =
   | {
       step: "signup";
+
       contact?: SignupFormValues;
+
       profile?: ProfileFormValues;
     }
   | {
       step: "profile";
+
       contact: SignupFormValues;
+
       profile?: ProfileFormValues;
     };
-
-type AuthMessage =
-  | "demoLoginSuccess"
-  | "demoGoogleSuccess"
-  | "demoSignupSuccess";
 
 function getInitialSignupState(draft?: AuthDraft): SignupState {
   if (draft?.step === "signup") {
@@ -59,12 +62,12 @@ function getInitialSignupState(draft?: AuthDraft): SignupState {
   }
 
   if (draft?.step === "profile" && IS_AUTH_DEMO) {
-    const contact = signupSchema.safeParse(draft.contact);
+    const result = signupSchema.safeParse(draft.contact);
 
-    if (contact.success) {
+    if (result.success) {
       return {
         step: "profile",
-        contact: contact.data,
+        contact: result.data,
         profile: draft.values,
       };
     }
@@ -84,68 +87,67 @@ function AuthFlow({ mode, onDemoSubmit }: AuthFormProps) {
 
   const initialDraft = useAuthPageDraft()?.initialDraft;
 
-  const [message, setMessage] = useState<AuthMessage | null>(null);
-
   const [signup, setSignup] = useState<SignupState>(() =>
     getInitialSignupState(initialDraft),
   );
 
-  function clearMessage() {
-    setMessage(null);
+  function runDemo(event: AuthDemoEvent): boolean {
+    const result = submitAuthDemo(event);
+
+    if (!result.ok) {
+      toast.error(t(result.reason));
+
+      return false;
+    }
+
+    onDemoSubmit?.(result.event);
+
+    return true;
   }
 
   function handleLogin(values: LoginFormValues) {
-    const submitted = submitAuthDemo(
-      {
-        type: "login",
-        data: values,
-      },
-      onDemoSubmit,
-    );
+    const submitted = runDemo({
+      type: "login",
+      data: values,
+    });
 
     if (submitted) {
-      setMessage("demoLoginSuccess");
+      toast.info(t("demoLoginSuccess"));
     }
   }
 
   function handleGoogle() {
-    const submitted = submitAuthDemo(
-      {
-        type: "google",
-        data: {
-          method: "google",
-        },
+    const submitted = runDemo({
+      type: "google",
+
+      data: {
+        method: "google",
       },
-      onDemoSubmit,
-    );
+    });
 
     if (submitted) {
-      setMessage("demoGoogleSuccess");
+      toast.info(t("demoGoogleSuccess"));
     }
   }
 
   function handleSignup(values: SignupFormValues) {
-    const submitted = submitAuthDemo(
-      {
-        type: "signup-request",
-        data: values,
-      },
-      onDemoSubmit,
-    );
+    const submitted = runDemo({
+      type: "signup-request",
+      data: values,
+    });
 
     if (!submitted) {
       return;
     }
 
-    clearMessage();
-
     // Development only.
-    // Replace this transition with server verification
-    // and Sina's OTP component when available.
+    // Integrate the backend and Sina's OTP flow here.
 
     setSignup({
       step: "profile",
+
       contact: values,
+
       profile: signup.profile,
     });
   }
@@ -157,16 +159,13 @@ function AuthFlow({ mode, onDemoSubmit }: AuthFormProps) {
 
     const payload = createSignupPayload(signup.contact, values);
 
-    const submitted = submitAuthDemo(
-      {
-        type: "signup-complete",
-        data: payload,
-      },
-      onDemoSubmit,
-    );
+    const submitted = runDemo({
+      type: "signup-complete",
+      data: payload,
+    });
 
     if (submitted) {
-      setMessage("demoSignupSuccess");
+      toast.info(t("demoSignupSuccess"));
     }
   }
 
@@ -175,11 +174,11 @@ function AuthFlow({ mode, onDemoSubmit }: AuthFormProps) {
       return;
     }
 
-    clearMessage();
-
     setSignup({
       step: "signup",
+
       contact: signup.contact,
+
       profile: values,
     });
   }
@@ -194,7 +193,6 @@ function AuthFlow({ mode, onDemoSubmit }: AuthFormProps) {
           disabled={!IS_AUTH_DEMO}
           onSubmit={handleLogin}
           onGoogle={handleGoogle}
-          onChange={clearMessage}
         />
       );
     }
@@ -207,7 +205,6 @@ function AuthFlow({ mode, onDemoSubmit }: AuthFormProps) {
           disabled={!IS_AUTH_DEMO}
           onSubmit={handleProfile}
           onEditPhone={handleEditPhone}
-          onChange={clearMessage}
         />
       );
     }
@@ -229,12 +226,6 @@ function AuthFlow({ mode, onDemoSubmit }: AuthFormProps) {
       {!IS_AUTH_DEMO && (
         <FieldDescription role="status" className="mt-3 text-center">
           {t("authUnavailable")}
-        </FieldDescription>
-      )}
-
-      {IS_AUTH_DEMO && message && (
-        <FieldDescription role="status" className="mt-3 text-center">
-          {t(message)}
         </FieldDescription>
       )}
     </>

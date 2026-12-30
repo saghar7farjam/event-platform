@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
-
-import { Globe } from "lucide-react";
-
-import type { AuthMode } from "../schema";
+import { LanguageLink } from "@/components/language-link";
 
 import { useAuthPageDraft } from "../auth-page-draft";
+
+import type { AuthMode } from "../schema";
 
 type AuthLanguageLinkProps = {
   lng: string;
@@ -16,25 +14,12 @@ type AuthLanguageLinkProps = {
 export function AuthLanguageLink({ lng, mode }: AuthLanguageLinkProps) {
   const draft = useAuthPageDraft();
 
-  const target = lng === "fa" ? "en" : "fa";
-
-  const href = `/${target}/${mode}`;
-
   return (
-    <Link
-      href={href}
-      lang={target}
-      hrefLang={target}
-      dir="ltr"
-      scroll={false}
-      onNavigate={() => {
-        draft?.rememberDraft(href);
-      }}
-      transitionTypes={["auth-language"]}
-    >
-      <Globe size={17} aria-hidden />
-
-      {target === "fa" ? "فارسی" : "English"}
-    </Link>
+    <LanguageLink
+      lng={lng}
+      path={mode}
+      animateTicket
+      onLanguageNavigate={draft?.rememberDraft}
+    />
   );
 }

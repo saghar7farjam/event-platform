@@ -34,26 +34,40 @@ export type AuthDemoEvent =
 
 export type AuthDemoHandler = (event: AuthDemoEvent) => void;
 
+type AuthDemoResult =
+  | {
+      ok: true;
+      event: AuthDemoEvent;
+    }
+  | {
+      ok: false;
+      reason: "authUnavailable";
+    };
+
 const eventLabels: Record<AuthDemoEvent["type"], string> = {
   login: "[AUTH] LOGIN",
+
   google: "[AUTH] GOOGLE LOGIN",
+
   "signup-request": "[AUTH] SIGNUP REQUEST",
+
   "signup-complete": "[AUTH] SIGNUP COMPLETE",
 };
 
-export function submitAuthDemo(
-  event: AuthDemoEvent,
-  onDemoSubmit?: AuthDemoHandler,
-): boolean {
+export function submitAuthDemo(event: AuthDemoEvent): AuthDemoResult {
   if (!IS_AUTH_DEMO) {
-    return false;
+    return {
+      ok: false,
+      reason: "authUnavailable",
+    };
   }
 
   console.info(eventLabels[event.type], event.data);
 
-  onDemoSubmit?.(event);
-
-  return true;
+  return {
+    ok: true,
+    event,
+  };
 }
 
 export function createSignupPayload(
@@ -62,9 +76,13 @@ export function createSignupPayload(
 ): SignupPayload {
   return {
     phone: contact.phone,
+
     termsAccepted: contact.termsAccepted,
+
     firstName: profile.firstName,
+
     lastName: profile.lastName,
+
     ...(profile.email ? { email: profile.email } : {}),
   };
 }

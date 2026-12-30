@@ -1,6 +1,6 @@
-/* 
-    RTL Transition Alignment
-    */
+/* =========================================
+   RTL Transition Alignment
+   ========================================= */
 
 :root:has([data-auth-ticket])::view-transition {
   left: 0;
@@ -9,9 +9,9 @@
   direction: ltr;
 }
 
-/* 
-    Ticket Transition Group
-    */
+/* =========================================
+   Ticket Transition Group
+   ========================================= */
 
 ::view-transition-group(auth-ticket) {
   animation-duration: 550ms;
@@ -19,9 +19,9 @@
   animation-timing-function: ease-in-out;
 }
 
-/* 
-    Shared Animation Properties
-    */
+/* =========================================
+   Shared Animation Properties
+   ========================================= */
 
 ::view-transition-old(auth-ticket),
 ::view-transition-new(auth-ticket) {
@@ -34,26 +34,26 @@
   animation: auth-ticket-out 550ms ease-in-out both;
 }
 
-/* 
-    Reverse Rotation For Farsi
-    */
+/* =========================================
+   Reverse Rotation For Farsi
+   ========================================= */
 
 :root:lang(fa)::view-transition-old(auth-ticket),
 :root:lang(fa)::view-transition-new(auth-ticket) {
   --turn: 180deg;
 }
 
-/* 
-    Incoming Ticket
-    */
+/* =========================================
+   Incoming Ticket
+   ========================================= */
 
 ::view-transition-new(auth-ticket) {
   animation-name: auth-ticket-in;
 }
 
-/* 
-    Outgoing Ticket Animation
-    */
+/* =========================================
+   Outgoing Ticket Animation
+   ========================================= */
 
 @keyframes auth-ticket-out {
   from {
@@ -65,9 +65,9 @@
   }
 }
 
-/* 
-    Incoming Ticket Animation
-    */
+/* =========================================
+   Incoming Ticket Animation
+   ========================================= */
 
 @keyframes auth-ticket-in {
   from {
@@ -79,9 +79,9 @@
   }
 }
 
-/* 
-    Accessibility
-    */
+/* =========================================
+   Accessibility
+   ========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(auth-ticket),
