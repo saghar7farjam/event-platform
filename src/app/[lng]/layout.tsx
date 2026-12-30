@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
+
 import { notFound } from "next/navigation";
+
 import { I18nProvider } from "next-i18next/client";
+
+import "@fontsource-variable/manrope";
+
+import "@fontsource-variable/vazirmatn";
+
+import { AuthDialogProvider } from "@/features/auth";
 
 import { QueryProvider } from "@/providers/query-provider";
 
@@ -15,6 +23,7 @@ export const metadata: Metadata = {
     default: "Beshinim",
     template: "%s | Beshinim",
   },
+
   description: "Discover and join amazing events.",
 };
 
@@ -24,6 +33,7 @@ export function generateStaticParams() {
 
 type RootLayoutProps = {
   children: React.ReactNode;
+
   params: Promise<{
     lng: string;
   }>;
@@ -39,7 +49,7 @@ export default async function RootLayout({
     notFound();
   }
 
-  const { i18n } = await getT(["common" , "auth"], { lng });
+  const { i18n } = await getT(["common", "auth"], { lng });
 
   const resources = getResources(i18n, undefined, [
     ...new Set([lng, defaultLanguage]),
@@ -47,9 +57,15 @@ export default async function RootLayout({
 
   return (
     <html lang={lng} dir={lng === "fa" ? "rtl" : "ltr"}>
-      <body>
+      <body
+        style={{
+          fontFamily: '"Manrope Variable", "Vazirmatn Variable", sans-serif',
+        }}
+      >
         <I18nProvider language={lng} resources={resources}>
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            <AuthDialogProvider>{children}</AuthDialogProvider>
+          </QueryProvider>
         </I18nProvider>
       </body>
     </html>

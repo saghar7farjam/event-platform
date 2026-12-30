@@ -1,6 +1,6 @@
 import { getT } from "@/i18n/server";
 
-import { AuthDialog } from "@/features/auth/components/auth-dialog";
+import { AuthButton } from "@/features/auth";
 
 export default async function HomePage() {
   const { t } = await getT("landing");
@@ -12,9 +12,15 @@ export default async function HomePage() {
       <p className="text-muted-foreground">{t("description")}</p>
 
       <div className="flex items-center gap-3">
-        <AuthDialog mode="login" />
+        <AuthButton
+          mode="login"
+          className="rounded-full bg-teal-900 px-5 text-white hover:bg-teal-800"
+        />
 
-        <AuthDialog mode="signup" />
+        <AuthButton
+          mode="signup"
+          className="rounded-full bg-teal-900 px-5 text-white hover:bg-teal-800"
+        />
       </div>
     </main>
   );

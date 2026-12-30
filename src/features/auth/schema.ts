@@ -42,35 +42,40 @@ const nameSchema = z
   .trim()
   .min(1, "required")
   .max(80, "nameTooLong")
-  .regex(/^[\p{L}\p{M}][\p{L}\p{M}\s‌'’-]*$/u, "invalidName")
+  .regex(/^[\p{L}\p{M}][\p{L}\p{M}\s\u200C'’-]*$/u, "invalidName")
   .refine((value) => /\p{L}/u.test(value), "invalidName");
 
-export const loginSchema = z.object({
-  identifier: z
-    .string()
-    .trim()
-    .min(1, "required")
-    .transform((value, context) => {
-      const email = emailSchema.safeParse(value);
+export const loginSchema = z
+  .object({
+    identifier: z.string().trim().min(1, "required"),
+  })
+  .transform(({ identifier }, context) => {
+    const email = emailSchema.safeParse(identifier);
 
-      if (email.success) {
-        return email.data;
-      }
+    if (email.success) {
+      return {
+        identifier: email.data,
+        method: "email" as const,
+      };
+    }
 
-      const phone = phoneSchema.safeParse(value);
+    const phone = phoneSchema.safeParse(identifier);
 
-      if (phone.success) {
-        return phone.data;
-      }
+    if (phone.success) {
+      return {
+        identifier: phone.data,
+        method: "phone" as const,
+      };
+    }
 
-      context.addIssue({
-        code: "custom",
-        message: "invalidIdentifier",
-      });
+    context.addIssue({
+      code: "custom",
+      path: ["identifier"],
+      message: "invalidIdentifier",
+    });
 
-      return z.NEVER;
-    }),
-});
+    return z.NEVER;
+  });
 
 export const signupSchema = z.object({
   phone: phoneSchema,
@@ -93,8 +98,10 @@ export const profileSchema = z.object({
     }),
 });
 
-export type LoginFormValues = z.infer<typeof loginSchema>;
+export type LoginFormInput = z.input<typeof loginSchema>;
 
-export type SignupFormValues = z.infer<typeof signupSchema>;
+export type LoginFormValues = z.output<typeof loginSchema>;
 
-export type ProfileFormValues = z.infer<typeof profileSchema>;
+export type SignupFormValues = z.output<typeof signupSchema>;
+
+export type ProfileFormValues = z.output<typeof profileSchema>;

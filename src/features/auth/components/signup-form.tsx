@@ -1,6 +1,4 @@
-"use client";
-
-import { useCallback, useId, useState } from "react";
+import { useCallback, useId } from "react";
 
 import { Controller, useForm } from "react-hook-form";
 
@@ -28,40 +26,38 @@ import {
   type ProfileFormValues,
 } from "../schema";
 
-import { useAuthDraft, type AuthDraft } from "./auth-language-link";
-
-import { ProfileForm } from "./profile-form";
+import { useAuthDraftReader } from "../auth-page-draft";
 
 type SignupFormProps = {
-  eventId?: string;
+  defaultValues?: SignupFormValues;
+
+  profileDraft?: ProfileFormValues;
+
+  disabled?: boolean;
+
+  onSubmit: (values: SignupFormValues) => void | Promise<void>;
 };
 
-type ProfileStep = {
-  contact: SignupFormValues;
-  draft?: ProfileFormValues;
-};
-
-const IS_DEVELOPMENT = process.env.NODE_ENV === "development";
-
-export function SignupForm({ eventId }: SignupFormProps) {
+export function SignupForm({
+  defaultValues,
+  profileDraft,
+  disabled = false,
+  onSubmit,
+}: SignupFormProps) {
   const { t } = useT("auth");
 
   const id = useId();
-
-  const [profileStep, setProfileStep] = useState<ProfileStep | null>(null);
-
-  const [profileDraft, setProfileDraft] = useState<ProfileFormValues>();
 
   const {
     register,
     control,
     handleSubmit,
-    reset,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
 
-    defaultValues: {
+    defaultValues: defaultValues ?? {
       phone: "",
       termsAccepted: false,
     },
@@ -71,83 +67,19 @@ export function SignupForm({ eventId }: SignupFormProps) {
     reValidateMode: "onChange",
   });
 
-  const restoreDraft = useCallback(
-    (draft: AuthDraft) => {
-      if (draft.step === "login") {
-        return;
-      }
-
-      const contact = {
-        phone: draft.phone,
-        termsAccepted: draft.termsAccepted,
-      };
-
-      reset(contact);
-
-      if (draft.step !== "profile" || !IS_DEVELOPMENT) {
-        return;
-      }
-
-      const result = signupSchema.safeParse(contact);
-
-      if (!result.success) {
-        return;
-      }
-
-      setProfileStep({
-        contact: result.data,
-
-        draft: {
-          firstName: draft.firstName,
-          lastName: draft.lastName,
-          email: draft.email,
-        },
-      });
-    },
-    [reset],
+  const readDraft = useCallback(
+    () => ({
+      step: "signup" as const,
+      values: getValues(),
+      profile: profileDraft,
+    }),
+    [getValues, profileDraft],
   );
 
-  useAuthDraft("signup", restoreDraft);
-
-  function onSubmit(values: SignupFormValues) {
-    if (!IS_DEVELOPMENT) {
-      return;
-    }
-
-    console.info("[AUTH] SIGNUP REQUEST", {
-      phone: values.phone,
-      termsAccepted: values.termsAccepted,
-      ...(eventId ? { eventId } : {}),
-    });
-
-    // Development only.
-    // Integrate the backend and Sina's OTP flow here.
-
-    setProfileStep({
-      contact: values,
-      draft: profileDraft,
-    });
-  }
-
-  function handleEditPhone(values: ProfileFormValues) {
-    setProfileDraft(values);
-
-    setProfileStep(null);
-  }
-
-  if (profileStep && IS_DEVELOPMENT) {
-    return (
-      <ProfileForm
-        contact={profileStep.contact}
-        defaultValues={profileStep.draft}
-        eventId={eventId}
-        onEditPhone={handleEditPhone}
-      />
-    );
-  }
+  useAuthDraftReader(readDraft);
 
   return (
-    <form noValidate data-auth-step="signup" onSubmit={handleSubmit(onSubmit)}>
+    <form noValidate onSubmit={handleSubmit(onSubmit)}>
       <FieldGroup>
         <div className="flex flex-col items-center gap-2 text-center">
           <h2 className="text-2xl font-bold">{t("create")}</h2>
@@ -234,17 +166,11 @@ export function SignupForm({ eventId }: SignupFormProps) {
             type="submit"
             size="lg"
             className="h-11"
-            disabled={isSubmitting || !IS_DEVELOPMENT}
+            disabled={disabled || isSubmitting}
           >
             {t("submit")}
           </Button>
         </Field>
-
-        {!IS_DEVELOPMENT && (
-          <FieldDescription role="status" className="text-center">
-            {t("authUnavailable")}
-          </FieldDescription>
-        )}
       </FieldGroup>
     </form>
   );

@@ -1,6 +1,4 @@
-"use client";
-
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId } from "react";
 
 import { useForm } from "react-hook-form";
 
@@ -26,29 +24,46 @@ import {
   type SignupFormValues,
 } from "../schema";
 
+import { useAuthDraftReader } from "../auth-page-draft";
+
 type ProfileFormProps = {
   contact: SignupFormValues;
 
   defaultValues?: ProfileFormValues;
 
-  eventId?: string;
+  disabled?: boolean;
+
+  onSubmit: (values: ProfileFormValues) => void | Promise<void>;
 
   onEditPhone: (values: ProfileFormValues) => void;
+
+  onChange?: () => void;
 };
 
-const IS_DEVELOPMENT = process.env.NODE_ENV === "development";
+const nameFields = [
+  {
+    name: "firstName",
+    autoComplete: "given-name",
+    placeholder: "firstNamePlaceholder",
+  },
+  {
+    name: "lastName",
+    autoComplete: "family-name",
+    placeholder: "lastNamePlaceholder",
+  },
+] as const;
 
 export function ProfileForm({
   contact,
   defaultValues,
-  eventId,
+  disabled = false,
+  onSubmit,
   onEditPhone,
+  onChange,
 }: ProfileFormProps) {
   const { t } = useT("auth");
 
   const id = useId();
-
-  const [submitted, setSubmitted] = useState(false);
 
   const {
     register,
@@ -74,47 +89,19 @@ export function ProfileForm({
     setFocus("firstName");
   }, [setFocus]);
 
-  function onSubmit(values: ProfileFormValues) {
-    if (!IS_DEVELOPMENT) {
-      return;
-    }
+  const readDraft = useCallback(
+    () => ({
+      step: "profile" as const,
+      contact,
+      values: getValues(),
+    }),
+    [contact, getValues],
+  );
 
-    const payload = {
-      phone: contact.phone,
-
-      termsAccepted: contact.termsAccepted,
-
-      firstName: values.firstName,
-
-      lastName: values.lastName,
-
-      ...(values.email ? { email: values.email } : {}),
-
-      ...(eventId ? { eventId } : {}),
-    };
-
-    console.info("[AUTH] SIGNUP COMPLETE", payload);
-
-    setSubmitted(true);
-  }
-
-  function handleEditPhone() {
-    onEditPhone(getValues());
-  }
+  useAuthDraftReader(readDraft);
 
   return (
-    <form
-      noValidate
-      data-auth-step="profile"
-      onSubmit={handleSubmit(onSubmit)}
-      onChange={() => setSubmitted(false)}
-    >
-      <input type="hidden" name="phone" value={contact.phone} />
-
-      {contact.termsAccepted && (
-        <input type="hidden" name="termsAccepted" value="true" />
-      )}
-
+    <form noValidate onSubmit={handleSubmit(onSubmit)} onChange={onChange}>
       <FieldGroup className="gap-4">
         <div className="flex flex-col items-center gap-2 text-center">
           <h2 className="text-xl font-semibold">{t("profileTitle")}</h2>
@@ -138,64 +125,50 @@ export function ProfileForm({
             variant="link"
             size="sm"
             className="px-0"
-            onClick={handleEditPhone}
+            disabled={isSubmitting}
+            onClick={() => {
+              onEditPhone(getValues());
+            }}
           >
             {t("editPhone")}
           </Button>
         </div>
 
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
-          <Field data-invalid={!!errors.firstName} className="min-w-0">
-            <FieldLabel htmlFor={`${id}-firstName`}>
-              {t("firstName")}
-            </FieldLabel>
+          {nameFields.map((field) => {
+            const error = errors[field.name];
 
-            <Input
-              id={`${id}-firstName`}
-              type="text"
-              dir="auto"
-              autoComplete="given-name"
-              placeholder={t("firstNamePlaceholder")}
-              required
-              className="h-10 bg-white"
-              aria-invalid={!!errors.firstName}
-              aria-describedby={
-                errors.firstName ? `${id}-firstName-error` : undefined
-              }
-              {...register("firstName")}
-            />
+            const fieldId = `${id}-${field.name}`;
 
-            {errors.firstName && (
-              <FieldError id={`${id}-firstName-error`}>
-                {t(errors.firstName.message ?? "required")}
-              </FieldError>
-            )}
-          </Field>
+            return (
+              <Field
+                key={field.name}
+                data-invalid={!!error}
+                className="min-w-0"
+              >
+                <FieldLabel htmlFor={fieldId}>{t(field.name)}</FieldLabel>
 
-          <Field data-invalid={!!errors.lastName} className="min-w-0">
-            <FieldLabel htmlFor={`${id}-lastName`}>{t("lastName")}</FieldLabel>
+                <Input
+                  id={fieldId}
+                  type="text"
+                  dir="auto"
+                  autoComplete={field.autoComplete}
+                  placeholder={t(field.placeholder)}
+                  required
+                  className="h-10 bg-white"
+                  aria-invalid={!!error}
+                  aria-describedby={error ? `${fieldId}-error` : undefined}
+                  {...register(field.name)}
+                />
 
-            <Input
-              id={`${id}-lastName`}
-              type="text"
-              dir="auto"
-              autoComplete="family-name"
-              placeholder={t("lastNamePlaceholder")}
-              required
-              className="h-10 bg-white"
-              aria-invalid={!!errors.lastName}
-              aria-describedby={
-                errors.lastName ? `${id}-lastName-error` : undefined
-              }
-              {...register("lastName")}
-            />
-
-            {errors.lastName && (
-              <FieldError id={`${id}-lastName-error`}>
-                {t(errors.lastName.message ?? "required")}
-              </FieldError>
-            )}
-          </Field>
+                {error && (
+                  <FieldError id={`${fieldId}-error`}>
+                    {t(error.message ?? "required")}
+                  </FieldError>
+                )}
+              </Field>
+            );
+          })}
         </div>
 
         <Field data-invalid={!!errors.email}>
@@ -233,17 +206,11 @@ export function ProfileForm({
             type="submit"
             size="lg"
             className="h-11"
-            disabled={isSubmitting || !IS_DEVELOPMENT}
+            disabled={disabled || isSubmitting}
           >
             {t("completeSignup")}
           </Button>
         </Field>
-
-        {submitted && (
-          <FieldDescription role="status" className="text-center">
-            {t("demoSignupSuccess")}
-          </FieldDescription>
-        )}
       </FieldGroup>
     </form>
   );
