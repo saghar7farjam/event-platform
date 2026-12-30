@@ -9,13 +9,13 @@ import {
   DialogTrigger,
   DialogContent,
   DialogTitle,
-  DialogClose,
   DialogDescription,
+  DialogClose,
 } from "@/components/ui/dialog";
 
-import { AuthForm } from "./auth-form";
-
 import type { AuthMode } from "../schema";
+
+import { AuthForm } from "./auth-form";
 
 type AuthDialogProps = {
   mode: AuthMode;
@@ -29,6 +29,8 @@ type AuthDialogProps = {
 export function AuthDialog({ mode, event }: AuthDialogProps) {
   const { t } = useT("auth");
 
+  const isLogin = mode === "login";
+
   return (
     <Dialog>
       <DialogTrigger
@@ -39,16 +41,21 @@ export function AuthDialog({ mode, event }: AuthDialogProps) {
         {event ? t("join") : t(mode)}
       </DialogTrigger>
 
-      <DialogContent showCloseButton={false} className="gap-5 rounded-3xl p-7">
-        <DialogTitle>{t(mode)}</DialogTitle>
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[90dvh] gap-5 overflow-y-auto rounded-3xl p-6 sm:p-7"
+      >
+        <DialogTitle className="sr-only">{t(mode)}</DialogTitle>
 
-        <DialogDescription>
-          {event?.title ?? t(mode === "login" ? "loginHint" : "signupHint")}
+        <DialogDescription
+          className={event ? "text-center text-sm font-medium" : "sr-only"}
+        >
+          {event?.title ?? t(isLogin ? "contactHint" : "signupHint")}
         </DialogDescription>
 
-        <AuthForm mode={mode} eventId={event?.id} />
+        <AuthForm key={mode} mode={mode} eventId={event?.id} />
 
-        <DialogClose render={<Button variant="ghost" />}>
+        <DialogClose render={<Button type="button" variant="ghost" />}>
           {t("close")}
         </DialogClose>
       </DialogContent>

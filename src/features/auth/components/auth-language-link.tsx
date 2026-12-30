@@ -8,35 +8,44 @@ import { Globe } from "lucide-react";
 
 import type { AuthMode } from "../schema";
 
-type Props = {
+type AuthLanguageLinkProps = {
   lng: string;
   mode: AuthMode;
 };
 
-let draft: {
+type ContactDraft = {
   path: string;
-  phone: string;
-} | null = null;
+  value: string;
+};
 
-function phoneField(link: HTMLAnchorElement | null) {
+let draft: ContactDraft | null = null;
+
+function getContactField(link: HTMLAnchorElement | null) {
   return link
     ?.closest("[data-auth-ticket]")
-    ?.querySelector<HTMLInputElement>('input[name="phone"], input[type="tel"]');
+    ?.querySelector<HTMLInputElement>(
+      'input[name="phone"], input[name="identifier"]',
+    );
 }
 
-export function AuthLanguageLink({ lng, mode }: Props) {
+export function AuthLanguageLink({ lng, mode }: AuthLanguageLinkProps) {
   const ref = useRef<HTMLAnchorElement>(null);
 
   const target = lng === "fa" ? "en" : "fa";
 
   const href = `/${target}/${mode}`;
 
-  function rememberPhone() {
-    const phone = phoneField(ref.current)?.value ?? "";
+  function rememberContact() {
+    const field = getContactField(ref.current);
 
-    const saved = {
+    if (!field) {
+      draft = null;
+      return;
+    }
+
+    const saved: ContactDraft = {
       path: href,
-      phone,
+      value: field.value,
     };
 
     draft = saved;
@@ -58,16 +67,16 @@ export function AuthLanguageLink({ lng, mode }: Props) {
     }
 
     queueMicrotask(() => {
-      const field = phoneField(ref.current);
+      const field = getContactField(ref.current);
 
-      if (!field || field.value === saved.phone) {
+      if (!field || field.value === saved.value) {
         return;
       }
 
-      field.setRangeText(saved.phone, 0, field.value.length, "end");
+      field.setRangeText(saved.value, 0, field.value.length, "end");
 
       requestAnimationFrame(() => {
-        if (field.isConnected && field.value === saved.phone) {
+        if (field.isConnected && field.value === saved.value) {
           field.dispatchEvent(
             new Event("input", {
               bubbles: true,
@@ -86,7 +95,7 @@ export function AuthLanguageLink({ lng, mode }: Props) {
       hrefLang={target}
       dir="ltr"
       scroll={false}
-      onNavigate={rememberPhone}
+      onNavigate={rememberContact}
       transitionTypes={["auth-language"]}
     >
       <Globe size={17} aria-hidden />
