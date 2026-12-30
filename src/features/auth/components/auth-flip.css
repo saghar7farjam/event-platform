@@ -1,0 +1,96 @@
+/* 
+    RTL Transition Alignment
+    */
+
+:root:has([data-auth-ticket])::view-transition {
+  left: 0;
+  right: auto;
+
+  direction: ltr;
+}
+
+/* 
+    Ticket Transition Group
+    */
+
+::view-transition-group(auth-ticket) {
+  animation-duration: 550ms;
+
+  animation-timing-function: ease-in-out;
+}
+
+/* 
+    Shared Animation Properties
+    */
+
+::view-transition-old(auth-ticket),
+::view-transition-new(auth-ticket) {
+  --turn: -180deg;
+
+  backface-visibility: hidden;
+
+  mix-blend-mode: normal;
+
+  animation: auth-ticket-out 550ms ease-in-out both;
+}
+
+/* 
+    Reverse Rotation For Farsi
+    */
+
+:root:lang(fa)::view-transition-old(auth-ticket),
+:root:lang(fa)::view-transition-new(auth-ticket) {
+  --turn: 180deg;
+}
+
+/* 
+    Incoming Ticket
+    */
+
+::view-transition-new(auth-ticket) {
+  animation-name: auth-ticket-in;
+}
+
+/* 
+    Outgoing Ticket Animation
+    */
+
+@keyframes auth-ticket-out {
+  from {
+    transform: perspective(1600px) rotateY(0deg);
+  }
+
+  to {
+    transform: perspective(1600px) rotateY(var(--turn));
+  }
+}
+
+/* 
+    Incoming Ticket Animation
+    */
+
+@keyframes auth-ticket-in {
+  from {
+    transform: perspective(1600px) rotateY(calc(-1 * var(--turn)));
+  }
+
+  to {
+    transform: perspective(1600px) rotateY(0deg);
+  }
+}
+
+/* 
+    Accessibility
+    */
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(auth-ticket),
+  ::view-transition-old(auth-ticket),
+  ::view-transition-new(auth-ticket) {
+    animation: none;
+  }
+
+  ::view-transition-old(auth-ticket) {
+    opacity: 0;
+  }
+}
