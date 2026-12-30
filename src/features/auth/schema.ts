@@ -2,49 +2,68 @@ import { z } from "zod";
 
 export type AuthMode = "login" | "signup";
 
-export const OTP_LENGTH = 6;
-
 export function normalizeDigits(value: string): string {
   return value
     .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776))
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632));
 }
 
+export function normalizePhone(value: string): string {
+  const phone = normalizeDigits(value).trim().replace(/[\s-]/g, "");
+
+  if (/^09\d{9}$/.test(phone)) {
+    return `+98${phone.slice(1)}`;
+  }
+
+  if (/^9\d{9}$/.test(phone)) {
+    return `+98${phone}`;
+  }
+
+  if (/^00989\d{9}$/.test(phone)) {
+    return `+${phone.slice(2)}`;
+  }
+
+  return phone;
+}
+
 const phoneSchema = z
   .string()
   .trim()
-  .transform(normalizeDigits)
-  .transform((value) => value.replace(/[\s-]/g, "").replace(/^\+98(?=9)/, "0"))
-  .pipe(z.string().regex(/^09[0-9]{9}$/, "invalid"));
+  .min(1, "required")
+  .transform(normalizePhone)
+  .pipe(z.string().regex(/^\+989\d{9}$/, "invalid"));
 
-const emailSchema = z.email();
-
-const nameSchema = z.string().trim().min(1, "required");
-
-// Existing phone form compatibility
-export const authSchema = z.object({
-  phone: phoneSchema,
+const emailSchema = z.email({
+  error: "invalidEmail",
 });
 
-// Login
+const nameSchema = z
+  .string()
+  .trim()
+  .min(1, "required")
+  .max(80, "nameTooLong")
+  .regex(/^[\p{L}\p{M}][\p{L}\p{M}\s‌'’-]*$/u, "invalidName")
+  .refine((value) => /\p{L}/u.test(value), "invalidName");
+
 export const loginSchema = z.object({
   identifier: z
     .string()
     .trim()
-    .transform((value, ctx) => {
-      const emailResult = emailSchema.safeParse(value);
+    .min(1, "required")
+    .transform((value, context) => {
+      const email = emailSchema.safeParse(value);
 
-      if (emailResult.success) {
-        return emailResult.data;
+      if (email.success) {
+        return email.data;
       }
 
-      const phoneResult = phoneSchema.safeParse(value);
+      const phone = phoneSchema.safeParse(value);
 
-      if (phoneResult.success) {
-        return phoneResult.data;
+      if (phone.success) {
+        return phone.data;
       }
 
-      ctx.addIssue({
+      context.addIssue({
         code: "custom",
         message: "invalidIdentifier",
       });
@@ -53,7 +72,6 @@ export const loginSchema = z.object({
     }),
 });
 
-// Signup
 export const signupSchema = z.object({
   phone: phoneSchema,
 
@@ -62,21 +80,6 @@ export const signupSchema = z.object({
   }),
 });
 
-// OTP verification
-export const otpSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .transform(normalizeDigits)
-    .pipe(
-      z
-        .string()
-        .length(OTP_LENGTH, "invalidOtp")
-        .regex(/^[0-9]+$/, "invalidOtp"),
-    ),
-});
-
-// Profile completion
 export const profileSchema = z.object({
   firstName: nameSchema,
 
@@ -90,13 +93,8 @@ export const profileSchema = z.object({
     }),
 });
 
-// Form types
-export type AuthFormValues = z.infer<typeof authSchema>;
-
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
 export type SignupFormValues = z.infer<typeof signupSchema>;
-
-export type OtpFormValues = z.infer<typeof otpSchema>;
 
 export type ProfileFormValues = z.infer<typeof profileSchema>;

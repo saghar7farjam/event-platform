@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import Link from "next/link";
 
@@ -13,19 +13,45 @@ type AuthLanguageLinkProps = {
   mode: AuthMode;
 };
 
-type ContactDraft = {
+export type AuthDraft = {
+  mode: AuthMode;
   path: string;
-  value: string;
+  step: "login" | "signup" | "profile";
+  identifier: string;
+  phone: string;
+  termsAccepted: boolean;
+  firstName: string;
+  lastName: string;
+  email: string;
 };
 
-let draft: ContactDraft | null = null;
+let pendingDraft: AuthDraft | null = null;
 
-function getContactField(link: HTMLAnchorElement | null) {
-  return link
-    ?.closest("[data-auth-ticket]")
-    ?.querySelector<HTMLInputElement>(
-      'input[name="phone"], input[name="identifier"]',
-    );
+function getText(data: FormData, name: string): string {
+  const value = data.get(name);
+
+  return typeof value === "string" ? value : "";
+}
+
+export function useAuthDraft(
+  mode: AuthMode,
+  onRestore: (draft: AuthDraft) => void,
+) {
+  useEffect(() => {
+    const draft = pendingDraft;
+
+    if (
+      !draft ||
+      draft.mode !== mode ||
+      draft.path !== window.location.pathname
+    ) {
+      return;
+    }
+
+    pendingDraft = null;
+
+    onRestore(draft);
+  }, [mode, onRestore]);
 }
 
 export function AuthLanguageLink({ lng, mode }: AuthLanguageLinkProps) {
@@ -35,57 +61,45 @@ export function AuthLanguageLink({ lng, mode }: AuthLanguageLinkProps) {
 
   const href = `/${target}/${mode}`;
 
-  function rememberContact() {
-    const field = getContactField(ref.current);
+  function rememberDraft() {
+    const form = ref.current
+      ?.closest("[data-auth-ticket]")
+      ?.querySelector<HTMLFormElement>("form[data-auth-step]");
 
-    if (!field) {
-      draft = null;
+    if (!form) {
+      pendingDraft = null;
       return;
     }
 
-    const saved: ContactDraft = {
+    const step = form.dataset.authStep;
+
+    if (step !== "login" && step !== "signup" && step !== "profile") {
+      pendingDraft = null;
+      return;
+    }
+
+    const data = new FormData(form);
+
+    const draft: AuthDraft = {
+      mode,
       path: href,
-      value: field.value,
+      step,
+      identifier: getText(data, "identifier"),
+      phone: getText(data, "phone"),
+      termsAccepted: data.has("termsAccepted"),
+      firstName: getText(data, "firstName"),
+      lastName: getText(data, "lastName"),
+      email: getText(data, "email"),
     };
 
-    draft = saved;
+    pendingDraft = draft;
 
     window.setTimeout(() => {
-      if (draft === saved) {
-        draft = null;
+      if (pendingDraft === draft) {
+        pendingDraft = null;
       }
-    }, 10000);
+    }, 15000);
   }
-
-  useLayoutEffect(() => {
-    const saved = draft;
-
-    draft = null;
-
-    if (!saved || saved.path !== `/${lng}/${mode}`) {
-      return;
-    }
-
-    queueMicrotask(() => {
-      const field = getContactField(ref.current);
-
-      if (!field || field.value === saved.value) {
-        return;
-      }
-
-      field.setRangeText(saved.value, 0, field.value.length, "end");
-
-      requestAnimationFrame(() => {
-        if (field.isConnected && field.value === saved.value) {
-          field.dispatchEvent(
-            new Event("input", {
-              bubbles: true,
-            }),
-          );
-        }
-      });
-    });
-  }, [lng, mode]);
 
   return (
     <Link
@@ -95,7 +109,7 @@ export function AuthLanguageLink({ lng, mode }: AuthLanguageLinkProps) {
       hrefLang={target}
       dir="ltr"
       scroll={false}
-      onNavigate={rememberContact}
+      onNavigate={rememberDraft}
       transitionTypes={["auth-language"]}
     >
       <Globe size={17} aria-hidden />
