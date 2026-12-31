@@ -49,7 +49,7 @@ export function TicketLayout({
         <Card
           data-auth-ticket=""
           dir={getLanguageDirection(lng)}
-          className="w-full max-w-[924px] gap-0 overflow-visible rounded-2xl bg-transparent p-0 shadow-none ring-0 [--card:#fffcf5] [--primary:#25241f] [--primary-foreground:#fff] [--muted-foreground:#60665e] max-[720px]:max-w-[422px]"
+          className="w-full max-w-[924px] gap-0 overflow-visible rounded-2xl bg-transparent p-0 shadow-none ring-0 [--card:#fffcf5] [--primary:#25241f] [--primary-foreground:#fff] [--muted-foreground:#60665e]"
         >
           <CardContent className={`${styles.ticket} p-0`}>
             <section className={styles.panel}>
@@ -75,7 +75,7 @@ export function TicketLayout({
                   alt=""
                   fill
                   unoptimized={unoptimizedImage}
-                  sizes="(max-width: 720px) min(100vw, 422px), 750px"
+                  sizes="750px"
                   loading="eager"
                 />
               </div>

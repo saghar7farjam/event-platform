@@ -1,5 +1,35 @@
 {
-  "title": "Welcome to Beshinim",
+  "title": "Where shall we meet",
+  "questionMark": "?",
   "description": "Discover exciting events.",
-  "cta": "Explore Events"
+  "cta": "Explore Events",
+  "placeholder": "Find events or cities",
+  "search": "Search",
+  "results": "Events",
+  "preview": "Sample events for this preview",
+  "empty": "No matches. Try a different city or topic.",
+  "host": "Host an event",
+  "hostInfo": "Log in or create an account to host an event.",
+  "samples": {
+    "tech": {
+      "topic": "Tech",
+      "title": "Developers meetup",
+      "city": "Tehran"
+    },
+    "art": {
+      "topic": "Art",
+      "title": "A conversation with photographers",
+      "city": "Shiraz"
+    },
+    "business": {
+      "topic": "Business",
+      "title": "Breakfast with founders",
+      "city": "Isfahan"
+    },
+    "learning": {
+      "topic": "Learning",
+      "title": "Public speaking workshop",
+      "city": "Online"
+    }
+  }
 }
