@@ -80,10 +80,10 @@ export default async function HomePage({ params }: PageProps<"/[lng]">) {
     <div className={styles.page}>
       <div className={styles.scene} aria-hidden="true">
         <Image
-          src="/images/conference.jpg"
+          src="/images/conference.webp"
           alt=""
           fill
-          sizes="(max-aspect-ratio: 185/100) 185vh, 100vw"
+          unoptimized
           loading="eager"
           fetchPriority="high"
         />
